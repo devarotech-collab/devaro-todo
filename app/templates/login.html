@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Log In — Devaro To-Do{% endblock %}
+{% block content %}
+<div class="auth-container">
+  <div class="auth-card">
+    <h1>Devaro To-Do</h1>
+    <p class="subtitle">Log in to manage your lists</p>
+    {% if error %}
+      <div class="error-box">{{ error }}</div>
+    {% endif %}
+    <form method="post" action="/login" novalidate>
+      <label for="email">Email</label>
+      <input id="email" type="email" name="email" value="{{ email }}" placeholder="you@example.com" required />
+
+      <label for="password">Password</label>
+      <input id="password" type="password" name="password" placeholder="Enter your password" required />
+
+      <button type="submit" class="btn-primary full-width">Log In</button>
+    </form>
+    <p class="auth-switch">Don't have an account? <a href="/signup">Sign up</a></p>
+  </div>
+</div>
+{% endblock %}

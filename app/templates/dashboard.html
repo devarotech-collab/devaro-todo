@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}My Lists — Devaro To-Do{% endblock %}
+{% block content %}
+<header class="topbar">
+  <div class="brand">Devaro To-Do</div>
+  <div class="user-bar">
+    <span class="user-email">{{ user.email }}</span>
+    <form method="post" action="/logout">
+      <button type="submit" class="btn-secondary">Log Out</button>
+    </form>
+  </div>
+</header>
+
+<div class="app-layout">
+  <!-- Sidebar: User's Lists -->
+  <aside class="sidebar">
+    <h2>Your Lists</h2>
+    <form method="post" action="/lists" class="inline-form">
+      <input type="text" name="name" placeholder="New list name..." required />
+      <button type="submit" class="btn-primary">Add</button>
+    </form>
+
+    <ul class="list-nav">
+      {% for entry in list_summaries %}
+        <li class="{% if active_list and entry.list.id == active_list.id %}active{% endif %}">
+          <a href="/?list_id={{ entry.list.id }}">
+            <span class="list-name">{{ entry.list.name }}</span>
+            <span class="badge" title="Open items">{{ entry.open_count }}</span>
+          </a>
+        </li>
+      {% else %}
+        <li class="empty-hint">No lists yet. Create one above!</li>
+      {% endfor %}
+    </ul>
+  </aside>
+
+  <!-- Main Content: Active List & Items -->
+  <main class="main-panel">
+    {% if active_list %}
+      <div class="list-header">
+        <form method="post" action="/lists/{{ active_list.id }}/rename" class="rename-form">
+          <input type="text" name="name" value="{{ active_list.name }}" aria-label="List name" required />
+          <button type="submit" class="btn-secondary">Rename</button>
+        </form>
+
+        <form method="post" action="/lists/{{ active_list.id }}/delete"
+              onsubmit="return confirm('Delete \'{{ active_list.name }}\' and all its items?');">
+          <button type="submit" class="btn-danger">Delete List</button>
+        </form>
+      </div>
+
+      <!-- Add Item Form -->
+      <form method="post" action="/lists/{{ active_list.id }}/items" class="inline-form add-item-form">
+        <input type="text" name="text" placeholder="Add a new task..." required />
+        <button type="submit" class="btn-primary">Add Task</button>
+      </form>
+
+      <!-- Items List -->
+      <ul class="item-list">
+        {% for item in active_items %}
+          <li class="todo-item {% if item.is_done %}done{% endif %}">
+            <form method="post" action="/items/{{ item.id }}/toggle" class="toggle-form">
+              <button type="submit" class="check-btn" title="Toggle done">
+                {% if item.is_done %}&#10003;{% endif %}
+              </button>
+            </form>
+
+            <span class="item-text" id="text-{{ item.id }}">{{ item.text }}</span>
+
+            <form method="post" action="/items/{{ item.id }}/edit" class="edit-form hidden" id="edit-{{ item.id }}">
+              <input type="text" name="text" value="{{ item.text }}" required />
+              <button type="submit" class="btn-primary btn-sm">Save</button>
+              <button type="button" class="btn-secondary btn-sm" onclick="toggleEdit({{ item.id }})">Cancel</button>
+            </form>
+
+            <div class="item-actions" id="actions-{{ item.id }}">
+              <button type="button" class="btn-secondary btn-sm" onclick="toggleEdit({{ item.id }})">Edit</button>
+              <form method="post" action="/items/{{ item.id }}/delete">
+                <button type="submit" class="btn-danger btn-sm">Delete</button>
+              </form>
+            </div>
+          </li>
+        {% else %}
+          <li class="empty-hint">This list has no tasks yet. Add your first task above!</li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <div class="empty-state">
+        <h2>Welcome!</h2>
+        <p>Create your first list in the sidebar to start adding tasks.</p>
+      </div>
+    {% endif %}
+  </main>
+</div>
+
+<script>
+  function toggleEdit(id) {
+    document.getElementById('text-' + id).classList.toggle('hidden');
+    document.getElementById('actions-' + id).classList.toggle('hidden');
+    document.getElementById('edit-' + id).classList.toggle('hidden');
+  }
+</script>
+{% endblock %}
