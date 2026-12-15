@@ -1,64 +1,77 @@
-\# Devaro To-Do List Web App
+# Devaro To-Do List Web App
 
+Devaro is a multi-user to-do app built for the ATF AI Challenge Warmup Exercise. Each user can manage multiple lists and track open and completed tasks. The server stores changes and limits access to the account that owns each list and its tasks.
 
+## Live demo
 
-A multi-user To-Do List web application built for the ATF AI Challenge Warmup Exercise. Users can register, log in, manage multiple task lists, and track open vs. completed items with server-side persistence and strict per-user data isolation.
+The planned Render address is [devaro-todo.onrender.com](https://devaro-todo.onrender.com/). Confirm the service URL and seed the judge account before sharing it for review.
 
+## Judge account
 
+The seed command creates the account with sample lists containing both open and completed tasks. The Render Blueprint runs it after the first successful deploy. Run the command below to set up the same account locally.
 
-\## Live Demo
+| Field | Value |
+| --- | --- |
+| Email | `judge@devaro.dev` |
+| Password | `DevaroTest123` |
 
-\- \*\*Live URL:\*\* https://YOUR-APP-NAME.onrender.com \*(update after Render deployment)\*
+## Features
 
+- Sign up, log in, and log out. Sessions persist across page refreshes.
+- See inline messages for missing credentials, duplicate emails, and invalid logins.
+- Create, rename, and delete lists. List deletion asks for confirmation.
+- Add, edit, delete, and mark tasks open or complete. Each list shows its open-task count, and completed tasks appear at the bottom with strikethrough text.
+- Store data with SQLAlchemy and check list ownership on the server when reading or changing tasks.
 
+The app uses Python 3.11, FastAPI, Uvicorn, Jinja2, and responsive CSS. It uses SQLite locally, supports PostgreSQL on Render, and authenticates with bcrypt password hashes and signed `HttpOnly` session cookies.
 
-\## Test Account (For Judges)
+## Run locally
 
-Use these credentials to test immediately with pre-populated lists and a mix of open and completed items:
+1. Clone the repository and create a virtual environment with Python 3.11.
 
-\- \*\*Email:\*\* `judge@devaro.dev`
+   ```sh
+   git clone https://github.com/devarotech-collab/devaro-todo.git
+   cd devaro-todo
+   python -m venv .venv
+   ```
 
-\- \*\*Password:\*\* `DevaroTest123`
+2. Activate the environment and copy the sample settings.
 
+   **Windows PowerShell**
 
+   ```powershell
+   .\.venv\Scripts\Activate.ps1
+   Copy-Item .env.example .env
+   ```
 
-\## Tech Stack \& Hosting
+   If PowerShell blocks activation, copy the settings file and use `.\.venv\Scripts\python.exe` in place of `python` for the remaining commands.
 
-\- \*\*Backend:\*\* Python 3.11, FastAPI, Uvicorn
+   **macOS or Linux**
 
-\- \*\*Database:\*\* SQLAlchemy ORM (SQLite locally, PostgreSQL in production)
+   ```sh
+   source .venv/bin/activate
+   cp .env.example .env
+   ```
 
-\- \*\*Authentication \& Security:\*\* `bcrypt` password hashing, signed `HttpOnly` session cookies (`itsdangerous`), server-side ownership checks on all list and item routes
+3. Install the dependencies and generate a session signing key. Set `SECRET_KEY` in `.env` to the generated value. Keep `DATABASE_URL=sqlite:///./todo.db` for local SQLite.
 
-\- \*\*Frontend:\*\* Jinja2 HTML templates + responsive CSS (mobile and desktop)
+   ```sh
+   python -m pip install -r requirements.txt
+   python -c "import secrets; print(secrets.token_urlsafe(32))"
+   ```
 
-\- \*\*Hosting:\*\* Render (Web Service + Managed PostgreSQL over HTTPS)
+4. From the repository root, seed the judge account and start the server.
 
+   ```sh
+   python -m app.seed_demo
+   python -m uvicorn app.main:app --reload
+   ```
 
+5. Open [http://127.0.0.1:8000](http://127.0.0.1:8000/) and sign in. For an empty database, skip the seed command and create an account on the sign-up page. Running the seed again preserves an existing judge account and its lists.
 
-\## Features
+## Deploy to Render
 
-\- Sign up, log in, log out, and persistent sessions across page refreshes
+1. In Render, choose **New > Blueprint** and select the branch of this repository that contains [`render.yaml`](render.yaml). The Blueprint defines the Python web service, its private PostgreSQL connection, and a generated session signing key. [Render Blueprint setup](https://render.com/docs/infrastructure-as-code)
+2. After the first deploy and its seed command succeed, open the web service's HTTPS URL and sign in with the judge account. The dashboard should show **Launch checklist**, **This week**, and **Personal errands**.
 
-\- Clear inline error messages for empty fields, duplicate emails, and invalid credentials
-
-\- Create, rename, and delete lists (with confirmation)
-
-\- Add, edit, toggle done/open, and delete items
-
-\- Open-item counter badge per list; completed items are struck through and moved to the bottom
-
-\- Full server-side persistence and strict per-user authorization (IDOR protection)
-
-
-
-\## Run Locally
-
-1\. Clone the repository and enter the folder:
-
-&#x20;  ```bash
-
-&#x20;  git clone \[https://github.com/devarotech-collab/devaro-todo.git](https://github.com/devarotech-collab/devaro-todo.git)
-
-&#x20;  cd devaro-todo
-
+The Blueprint uses Render's free plans for the demo. Free PostgreSQL databases expire 30 days after creation. [Render free plan limits](https://render.com/docs/free)
