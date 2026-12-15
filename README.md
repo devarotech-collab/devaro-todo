@@ -4,11 +4,11 @@ Devaro is a multi-user to-do app built for the ATF AI Challenge Warmup Exercise.
 
 ## Live demo
 
-The planned Render address is [devaro-todo.onrender.com](https://devaro-todo.onrender.com/). Confirm the service URL and seed the judge account before sharing it for review.
+[Open Devaro on Render](https://devaro-todo.onrender.com/)
 
 ## Judge account
 
-The seed command creates the account with sample lists containing both open and completed tasks. The Render Blueprint runs it after the first successful deploy. Run the command below to set up the same account locally.
+Sign in to the live demo with the judge account to see **Launch checklist**, **This week**, and **Personal errands**. Each sample list contains open and completed tasks. Run the seed command below to set up the same account locally.
 
 | Field | Value |
 | --- | --- |
@@ -69,7 +69,7 @@ The app uses Python 3.11, FastAPI, Uvicorn, Jinja2, and responsive CSS. It uses 
 
 5. Open [http://127.0.0.1:8000](http://127.0.0.1:8000/) and sign in. For an empty database, skip the seed command and create an account on the sign-up page. Running the seed again preserves an existing judge account and its lists.
 
-## Deploy to Render
+## Deploy a new Render instance
 
 1. In Render, choose **New > Blueprint** and select the branch of this repository that contains [`render.yaml`](render.yaml). The Blueprint defines the Python web service, its private PostgreSQL connection, and a generated session signing key. [Render Blueprint setup](https://render.com/docs/infrastructure-as-code)
 2. After the first deploy and its seed command succeed, open the web service's HTTPS URL and sign in with the judge account. The dashboard should show **Launch checklist**, **This week**, and **Personal errands**.
