@@ -1,23 +1,41 @@
 {% extends "base.html" %}
 {% block title %}Log In — Devaro To-Do{% endblock %}
+
 {% block content %}
-<div class="auth-container">
+<div class="auth-page">
+  <button type="button" class="theme-fab" onclick="toggleTheme()" title="Toggle dark/light mode" aria-label="Toggle theme">
+    <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+    <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+  </button>
+
   <div class="auth-card">
-    <h1>Devaro To-Do</h1>
-    <p class="subtitle">Log in to manage your lists</p>
+    <div class="auth-brand">
+      <div class="brand-logo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+      </div>
+      <h1>Devaro To-Do</h1>
+      <p class="auth-subtitle">Welcome back. Sign in to manage your tasks.</p>
+    </div>
+
     {% if error %}
-      <div class="error-box">{{ error }}</div>
+      <div class="alert-error" role="alert">{{ error }}</div>
     {% endif %}
-    <form method="post" action="/login" novalidate>
-      <label for="email">Email</label>
-      <input id="email" type="email" name="email" value="{{ email }}" placeholder="you@example.com" required />
 
-      <label for="password">Password</label>
-      <input id="password" type="password" name="password" placeholder="Enter your password" required />
-
-      <button type="submit" class="btn-primary full-width">Log In</button>
+    <form method="post" action="/login" class="auth-form">
+      <div class="form-group">
+        <label for="email">Email address</label>
+        <input id="email" name="email" type="email" value="{{ email }}" placeholder="you@example.com" required autocomplete="email" />
+      </div>
+      <div class="form-group">
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" placeholder="Enter your password" required autocomplete="current-password" />
+      </div>
+      <button type="submit" class="btn btn-primary btn-full">Log In</button>
     </form>
-    <p class="auth-switch">Don't have an account? <a href="/signup">Sign up</a></p>
+
+    <p class="auth-footer">
+      Don't have an account? <a href="/signup">Create one</a>
+    </p>
   </div>
 </div>
 {% endblock %}

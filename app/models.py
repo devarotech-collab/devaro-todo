@@ -33,6 +33,7 @@ class TodoItem(Base):
     id = Column(Integer, primary_key=True, index=True)
     text = Column(String, nullable=False)
     is_done = Column(Boolean, default=False, nullable=False)
+    priority = Column(String(20), nullable=False, default="medium")
     list_id = Column(Integer, ForeignKey("todo_lists.id"), nullable=False)
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
 

@@ -3,6 +3,7 @@ from fastapi.responses import RedirectResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session
+from sqlalchemy import inspect, text as sql_text
 
 from app.database import Base, engine, get_db
 from app.models import User, TodoList, TodoItem
@@ -18,10 +19,35 @@ from app.auth import (
 # Create database tables automatically on startup
 Base.metadata.create_all(bind=engine)
 
+
+def ensure_priority_column():
+    """Safely add the priority column to existing databases (SQLite or PostgreSQL)."""
+    table_name = TodoItem.__tablename__
+    inspector = inspect(engine)
+    if table_name in inspector.get_table_names():
+        columns = [col["name"] for col in inspector.get_columns(table_name)]
+        if "priority" not in columns:
+            with engine.begin() as conn:
+                conn.execute(
+                    sql_text(
+                        f"ALTER TABLE {table_name} ADD COLUMN priority VARCHAR(20) NOT NULL DEFAULT 'medium'"
+                    )
+                )
+
+
+ensure_priority_column()
+
 app = FastAPI(title="Devaro To-Do App")
 
 app.mount("/static", StaticFiles(directory="app/static"), name="static")
 templates = Jinja2Templates(directory="app/templates")
+
+VALID_PRIORITIES = {"low", "medium", "high"}
+
+
+def clean_priority(value: str) -> str:
+    val = (value or "medium").strip().lower()
+    return val if val in VALID_PRIORITIES else "medium"
 
 
 def is_https(request: Request) -> bool:
@@ -258,6 +284,7 @@ def delete_list(
 def create_item(
     list_id: int,
     text: str = Form(""),
+    priority: str = Form("medium"),
     current_user: User | None = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
@@ -274,7 +301,11 @@ def create_item(
 
     clean_text = text.strip()
     if clean_text:
-        item = TodoItem(text=clean_text, list_id=todo_list.id)
+        item = TodoItem(
+            text=clean_text,
+            list_id=todo_list.id,
+            priority=clean_priority(priority),
+        )
         db.add(item)
         db.commit()
     return RedirectResponse(url=f"/?list_id={list_id}", status_code=303)
@@ -307,6 +338,7 @@ def toggle_item(
 def edit_item(
     item_id: int,
     text: str = Form(""),
+    priority: str = Form("medium"),
     current_user: User | None = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
@@ -325,6 +357,7 @@ def edit_item(
     clean_text = text.strip()
     if clean_text:
         item.text = clean_text
+        item.priority = clean_priority(priority)
         db.commit()
     return RedirectResponse(url=f"/?list_id={item.list_id}", status_code=303)
 
