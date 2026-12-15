@@ -58,7 +58,7 @@ Use these credentials to test immediately with pre-populated lists and a mix of 
 
 &#x20;  ```bash
 
-&#x20;  git clone \[https://github.com/YOUR-USERNAME/devaro-todo.git](https://github.com/YOUR-USERNAME/devaro-todo.git)
+&#x20;  git clone \[https://github.com/Devarotech/devaro-todo.git](https://github.com/Devarotech/devaro-todo.git)
 
 &#x20;  cd devaro-todo
 
