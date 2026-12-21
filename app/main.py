@@ -1,3 +1,12 @@
+import os
+import secrets
+from urllib.parse import urlencode
+from dotenv import load_dotenv
+from starlette.middleware.sessions import SessionMiddleware
+from authlib.integrations.starlette_client import OAuth
+
+load_dotenv()
+
 from fastapi import FastAPI, Request, Depends, Form, HTTPException
 from fastapi.responses import RedirectResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
@@ -14,6 +23,11 @@ from app.auth import (
     get_current_user,
     SESSION_COOKIE_NAME,
     SESSION_MAX_AGE,
+)
+from app.password_reset import (
+    create_reset_token,
+    verify_reset_token,
+    send_reset_email,
 )
 
 # Create database tables automatically on startup
@@ -38,6 +52,22 @@ def ensure_priority_column():
 ensure_priority_column()
 
 app = FastAPI(title="Devaro To-Do App")
+
+app.add_middleware(
+    SessionMiddleware,
+    secret_key=os.getenv("SECRET_KEY", "dev-secret-change-me"),
+    same_site="lax",
+    https_only=False,
+)
+
+oauth = OAuth()
+oauth.register(
+    name="google",
+    client_id=os.getenv("GOOGLE_CLIENT_ID"),
+    client_secret=os.getenv("GOOGLE_CLIENT_SECRET"),
+    server_metadata_url="https://accounts.google.com/.well-known/openid-configuration",
+    client_kwargs={"scope": "openid email profile"},
+)
 
 app.mount("/static", StaticFiles(directory="app/static"), name="static")
 templates = Jinja2Templates(directory="app/templates")
@@ -73,10 +103,17 @@ def set_session_cookie(response: RedirectResponse, request: Request, user_id: in
 # -------------------- AUTH ROUTES --------------------
 
 @app.get("/signup", response_class=HTMLResponse)
-def signup_page(request: Request, current_user: User | None = Depends(get_current_user)):
+def signup_page(
+    request: Request,
+    email: str = "",
+    error: str | None = None,
+    current_user: User | None = Depends(get_current_user),
+):
     if current_user:
         return RedirectResponse(url="/", status_code=303)
-    return templates.TemplateResponse(request, "signup.html", {"error": None, "email": ""})
+    return templates.TemplateResponse(
+        request, "signup.html", {"error": error, "email": email}
+    )
 
 
 @app.post("/signup", response_class=HTMLResponse)
@@ -162,6 +199,165 @@ def logout():
     response = RedirectResponse(url="/login", status_code=303)
     response.delete_cookie(SESSION_COOKIE_NAME)
     return response
+
+
+# -------------------- GOOGLE OAUTH ROUTES --------------------
+
+@app.get("/auth/google")
+async def google_login(request: Request, mode: str = "login"):
+    if not os.getenv("GOOGLE_CLIENT_ID") or not os.getenv("GOOGLE_CLIENT_SECRET"):
+        return RedirectResponse(url="/login", status_code=303)
+
+    # Remember whether the user clicked Google from Login or Sign Up
+    request.session["oauth_mode"] = "signup" if mode == "signup" else "login"
+
+    redirect_uri = str(request.url_for("google_callback"))
+    if request.headers.get("x-forwarded-proto") == "https" and redirect_uri.startswith("http://"):
+        redirect_uri = redirect_uri.replace("http://", "https://", 1)
+
+    return await oauth.google.authorize_redirect(
+        request, redirect_uri, prompt="select_account"
+    )
+
+
+@app.get("/auth/google/callback", name="google_callback")
+async def google_callback(request: Request, db: Session = Depends(get_db)):
+    try:
+        token = await oauth.google.authorize_access_token(request)
+        user_info = token.get("userinfo")
+    except Exception as exc:
+        print(f"Google OAuth error: {exc}")
+        return RedirectResponse(url="/login", status_code=303)
+
+    if not user_info or not user_info.get("email"):
+        return RedirectResponse(url="/login", status_code=303)
+
+    clean_email = user_info["email"].strip().lower()
+    mode = request.session.pop("oauth_mode", "login")
+    user = db.query(User).filter(User.email == clean_email).first()
+
+    if not user:
+        if mode == "signup":
+            # New user chose "Continue with Google" on the Sign Up page
+            user = User(
+                email=clean_email,
+                password_hash=hash_password(secrets.token_urlsafe(32)),
+            )
+            db.add(user)
+            db.commit()
+            db.refresh(user)
+        else:
+            # Unregistered user clicked "Continue with Google" on the Login page
+            params = urlencode(
+                {
+                    "email": clean_email,
+                    "error": f"No account found for {clean_email}. Please sign up below with your email or Google.",
+                }
+            )
+            return RedirectResponse(url=f"/signup?{params}", status_code=303)
+
+    response = RedirectResponse(url="/", status_code=303)
+    set_session_cookie(response, request, user.id)
+    return response
+
+
+# -------------------- PASSWORD RESET ROUTES --------------------
+
+@app.get("/forgot-password", response_class=HTMLResponse)
+def forgot_password_page(request: Request):
+    return templates.TemplateResponse(
+        request, "forgot_password.html", {"error": None, "message": None, "email": ""}
+    )
+
+
+@app.post("/forgot-password", response_class=HTMLResponse)
+def forgot_password_submit(
+    request: Request,
+    email: str = Form(""),
+    db: Session = Depends(get_db),
+):
+    clean_email = email.strip().lower()
+    user = db.query(User).filter(User.email == clean_email).first()
+
+    if user:
+        token = create_reset_token(user.email)
+        base_url = str(request.base_url).rstrip("/")
+        if request.headers.get("x-forwarded-proto") == "https" and base_url.startswith("http://"):
+            base_url = base_url.replace("http://", "https://", 1)
+        reset_url = f"{base_url}/reset-password?token={token}"
+        try:
+            send_reset_email(user.email, reset_url)
+        except Exception as exc:
+            print(f"Email send error: {exc}")
+            return templates.TemplateResponse(
+                request,
+                "forgot_password.html",
+                {
+                    "error": "Could not send email right now. Please try again later.",
+                    "message": None,
+                    "email": clean_email,
+                },
+                status_code=500,
+            )
+
+    return templates.TemplateResponse(
+        request,
+        "forgot_password.html",
+        {
+            "error": None,
+            "message": f"Your Password Reset link has been sent to {clean_email}",
+            "email": "",
+        },
+    )
+
+
+@app.get("/reset-password", response_class=HTMLResponse)
+def reset_password_page(request: Request, token: str = ""):
+    email = verify_reset_token(token) if token else None
+    if not email:
+        return templates.TemplateResponse(
+            request,
+            "reset_password.html",
+            {
+                "error": "This reset link is invalid or has expired. Please request a new one.",
+                "token": None,
+            },
+            status_code=400,
+        )
+    return templates.TemplateResponse(
+        request, "reset_password.html", {"error": None, "token": token}
+    )
+
+
+@app.post("/reset-password", response_class=HTMLResponse)
+def reset_password_submit(
+    request: Request,
+    token: str = Form(""),
+    password: str = Form(""),
+    db: Session = Depends(get_db),
+):
+    email = verify_reset_token(token)
+    if not email:
+        return templates.TemplateResponse(
+            request,
+            "reset_password.html",
+            {"error": "This reset link is invalid or has expired.", "token": None},
+            status_code=400,
+        )
+    if len(password) < 6:
+        return templates.TemplateResponse(
+            request,
+            "reset_password.html",
+            {"error": "Password must be at least 6 characters.", "token": token},
+            status_code=400,
+        )
+
+    user = db.query(User).filter(User.email == email).first()
+    if user:
+        user.password_hash = hash_password(password)
+        db.commit()
+
+    return RedirectResponse(url="/login", status_code=303)
 
 
 # -------------------- DASHBOARD & LIST ROUTES --------------------
