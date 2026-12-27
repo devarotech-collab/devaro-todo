@@ -795,12 +795,27 @@
   </main>
 
   <script>
-    // Dynamic time-based greeting
-    (function () {
-      const hour = new Date().getHours();
-      const greet = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
-      document.getElementById("greeting").textContent = greet + ", Devarotech!";
-    })();
+  // Dynamic time-based greeting using the logged-in user's name
+(function () {
+  const hour = new Date().getHours();
+  let greet = "Good evening";
+  if (hour >= 5 && hour < 12) {
+    greet = "Good morning";
+  } else if (hour >= 12 && hour < 17) {
+    greet = "Good afternoon";
+  }
+
+  // Pull a clean display name from the logged-in user's email
+  const rawEmail = "{{ user.email }}";
+  const localPart = rawEmail.split("@")[0];          // e.g. "arojinle2017" or "john.doe"
+  const firstToken = localPart.split(/[._-]/)[0];    // e.g. "arojinle2017" or "john"
+  const cleanName = firstToken.replace(/\d+$/, "");  // strip trailing numbers -> "arojinle"
+  const displayName = cleanName
+    ? cleanName.charAt(0).toUpperCase() + cleanName.slice(1)
+    : "there";
+
+  document.getElementById("greeting").textContent = `${greet}, ${displayName}!`;
+})();
 
     // Dark / Light mode toggle
     const themeBtn = document.getElementById("themeToggle");
