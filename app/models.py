@@ -1,5 +1,5 @@
 from datetime import datetime, timezone
-from sqlalchemy import Column, Integer, String, Boolean, DateTime, ForeignKey
+from sqlalchemy import Column, Integer, String, Boolean, DateTime, Date, Text, ForeignKey
 from sqlalchemy.orm import relationship
 from app.database import Base
 
@@ -34,6 +34,9 @@ class TodoItem(Base):
     text = Column(String, nullable=False)
     is_done = Column(Boolean, default=False, nullable=False)
     priority = Column(String(20), nullable=False, default="medium")
+    due_date = Column(Date, nullable=True)
+    notes = Column(Text, nullable=True)
+    completed_at = Column(DateTime, nullable=True)
     list_id = Column(Integer, ForeignKey("todo_lists.id"), nullable=False)
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
 

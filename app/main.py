@@ -1,5 +1,6 @@
 import os
 import secrets
+from datetime import datetime, date, timedelta, timezone
 from urllib.parse import urlencode
 from dotenv import load_dotenv
 from starlette.middleware.sessions import SessionMiddleware
@@ -34,22 +35,29 @@ from app.password_reset import (
 Base.metadata.create_all(bind=engine)
 
 
-def ensure_priority_column():
-    """Safely add the priority column to existing databases (SQLite or PostgreSQL)."""
+def ensure_todo_columns():
+    """Safely add new columns to existing databases (SQLite or PostgreSQL)."""
     table_name = TodoItem.__tablename__
     inspector = inspect(engine)
     if table_name in inspector.get_table_names():
         columns = [col["name"] for col in inspector.get_columns(table_name)]
-        if "priority" not in columns:
-            with engine.begin() as conn:
-                conn.execute(
-                    sql_text(
-                        f"ALTER TABLE {table_name} ADD COLUMN priority VARCHAR(20) NOT NULL DEFAULT 'medium'"
+        migrations = [
+            ("priority", "VARCHAR(20) NOT NULL DEFAULT 'medium'"),
+            ("due_date", "DATE"),
+            ("notes", "TEXT"),
+            ("completed_at", "TIMESTAMP"),
+        ]
+        with engine.begin() as conn:
+            for col_name, col_type in migrations:
+                if col_name not in columns:
+                    conn.execute(
+                        sql_text(
+                            f"ALTER TABLE {table_name} ADD COLUMN {col_name} {col_type}"
+                        )
                     )
-                )
 
 
-ensure_priority_column()
+ensure_todo_columns()
 
 app = FastAPI(title="Devaro To-Do App")
 
@@ -80,8 +88,18 @@ def clean_priority(value: str) -> str:
     return val if val in VALID_PRIORITIES else "medium"
 
 
+def parse_due_date(value: str | None) -> date | None:
+    """Convert YYYY-MM-DD string from HTML date input into a Python date."""
+    if not value or not value.strip():
+        return None
+    try:
+        return date.fromisoformat(value.strip())
+    except ValueError:
+        return None
+
+
 def is_https(request: Request) -> bool:
-    """Detect HTTPS locally or behind Render's reverse proxy."""
+    """Detect HTTPS locally or behind Render/Vercel reverse proxies."""
     return (
         request.url.scheme == "https"
         or request.headers.get("x-forwarded-proto") == "https"
@@ -208,7 +226,6 @@ async def google_login(request: Request, mode: str = "login"):
     if not os.getenv("GOOGLE_CLIENT_ID") or not os.getenv("GOOGLE_CLIENT_SECRET"):
         return RedirectResponse(url="/login", status_code=303)
 
-    # Remember whether the user clicked Google from Login or Sign Up
     request.session["oauth_mode"] = "signup" if mode == "signup" else "login"
 
     redirect_uri = str(request.url_for("google_callback"))
@@ -238,7 +255,6 @@ async def google_callback(request: Request, db: Session = Depends(get_db)):
 
     if not user:
         if mode == "signup":
-            # New user chose "Continue with Google" on the Sign Up page
             user = User(
                 email=clean_email,
                 password_hash=hash_password(secrets.token_urlsafe(32)),
@@ -247,7 +263,6 @@ async def google_callback(request: Request, db: Session = Depends(get_db)):
             db.commit()
             db.refresh(user)
         else:
-            # Unregistered user clicked "Continue with Google" on the Login page
             params = urlencode(
                 {
                     "email": clean_email,
@@ -366,6 +381,8 @@ def reset_password_submit(
 def dashboard(
     request: Request,
     list_id: int | None = None,
+    view: str = "all",
+    status: str = "all",
     current_user: User | None = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
@@ -379,22 +396,91 @@ def dashboard(
         .all()
     )
 
-    # Calculate open item count for every list
+    # Gather all tasks across all of the user's lists for analytics
+    all_items = [item for lst in user_lists for item in lst.items]
+    today = date.today()
+
+    # 1. Stat cards
+    total_tasks = len(all_items)
+    completed_tasks = sum(1 for i in all_items if i.is_done)
+    open_tasks = total_tasks - completed_tasks
+    overdue_tasks = sum(
+        1 for i in all_items if not i.is_done and i.due_date and i.due_date < today
+    )
+    today_items = [i for i in all_items if i.due_date == today]
+    upcoming_count = sum(
+        1 for i in all_items if not i.is_done and i.due_date and i.due_date > today
+    )
+
+    # 2. Progress ring (uses Today's tasks if any exist, otherwise overall progress)
+    if today_items:
+        ring_total = len(today_items)
+        ring_done = sum(1 for i in today_items if i.is_done)
+        ring_label = f"{ring_done} of {ring_total} due today"
+    else:
+        ring_total = total_tasks
+        ring_done = completed_tasks
+        ring_label = (
+            f"{ring_done} of {ring_total} tasks complete"
+            if total_tasks
+            else "Nothing due"
+        )
+    progress_percent = int(round((ring_done / ring_total) * 100)) if ring_total > 0 else 0
+
+    # 3. Last 7 days completed chart (Mon-Sun)
+    last_7_days = []
+    for offset in range(6, -1, -1):
+        day = today - timedelta(days=offset)
+        count = sum(
+            1
+            for i in all_items
+            if i.is_done and i.completed_at and i.completed_at.date() == day
+        )
+        last_7_days.append({"label": day.strftime("%a"), "count": count})
+    last_7_total = sum(d["count"] for d in last_7_days)
+
+    # 4. Next deadlines (top 3 upcoming open tasks)
+    next_deadlines = sorted(
+        [i for i in all_items if not i.is_done and i.due_date and i.due_date >= today],
+        key=lambda i: i.due_date,
+    )[:3]
+
+    # Sidebar list summaries
     list_summaries = []
     for lst in user_lists:
         open_count = sum(1 for item in lst.items if not item.is_done)
         list_summaries.append({"list": lst, "open_count": open_count})
 
+    # Determine which items to display
     active_list = None
     if list_id is not None:
         active_list = next((l for l in user_lists if l.id == list_id), None)
-    if active_list is None and user_lists:
-        active_list = user_lists[0]
 
-    # Sort items: open items first, completed items at the bottom
-    active_items = []
     if active_list:
-        active_items = sorted(active_list.items, key=lambda i: (i.is_done, i.created_at))
+        filtered_items = list(active_list.items)
+        view_title = active_list.name
+    elif view == "today":
+        filtered_items = today_items
+        view_title = "Today"
+    elif view == "upcoming":
+        filtered_items = [i for i in all_items if i.due_date and i.due_date > today]
+        view_title = "Upcoming"
+    elif view == "overdue":
+        filtered_items = [
+            i for i in all_items if not i.is_done and i.due_date and i.due_date < today
+        ]
+        view_title = "Overdue"
+    else:
+        filtered_items = all_items
+        view_title = "All tasks"
+
+    # Apply All / Open / Done tab filter
+    if status == "open":
+        filtered_items = [i for i in filtered_items if not i.is_done]
+    elif status == "done":
+        filtered_items = [i for i in filtered_items if i.is_done]
+
+    active_items = sorted(filtered_items, key=lambda i: (i.is_done, i.created_at))
 
     return templates.TemplateResponse(
         request,
@@ -404,6 +490,22 @@ def dashboard(
             "list_summaries": list_summaries,
             "active_list": active_list,
             "active_items": active_items,
+            "current_view": view,
+            "current_status": status,
+            "view_title": view_title,
+            "stats": {
+                "total": total_tasks,
+                "open": open_tasks,
+                "completed": completed_tasks,
+                "overdue": overdue_tasks,
+                "today_count": len(today_items),
+                "upcoming_count": upcoming_count,
+                "progress_percent": progress_percent,
+                "ring_label": ring_label,
+                "last_7_days": last_7_days,
+                "last_7_total": last_7_total,
+                "next_deadlines": next_deadlines,
+            },
         },
     )
 
@@ -481,6 +583,8 @@ def create_item(
     list_id: int,
     text: str = Form(""),
     priority: str = Form("medium"),
+    due_date: str = Form(""),
+    notes: str = Form(""),
     current_user: User | None = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
@@ -501,6 +605,8 @@ def create_item(
             text=clean_text,
             list_id=todo_list.id,
             priority=clean_priority(priority),
+            due_date=parse_due_date(due_date),
+            notes=notes.strip() or None,
         )
         db.add(item)
         db.commit()
@@ -526,6 +632,7 @@ def toggle_item(
         raise HTTPException(status_code=404, detail="Item not found")
 
     item.is_done = not item.is_done
+    item.completed_at = datetime.now(timezone.utc) if item.is_done else None
     db.commit()
     return RedirectResponse(url=f"/?list_id={item.list_id}", status_code=303)
 
@@ -535,6 +642,8 @@ def edit_item(
     item_id: int,
     text: str = Form(""),
     priority: str = Form("medium"),
+    due_date: str = Form(""),
+    notes: str = Form(""),
     current_user: User | None = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
@@ -554,6 +663,8 @@ def edit_item(
     if clean_text:
         item.text = clean_text
         item.priority = clean_priority(priority)
+        item.due_date = parse_due_date(due_date)
+        item.notes = notes.strip() or None
         db.commit()
     return RedirectResponse(url=f"/?list_id={item.list_id}", status_code=303)
 
