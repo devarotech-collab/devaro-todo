@@ -3,9 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Devaro To-Do — Dashboard</title>
+  <title>Dashboard — Devaro To-Do</title>
   <script>
-    // Apply saved theme immediately to prevent white flash
     (function () {
       const saved = localStorage.getItem("devaro-theme") || "light";
       document.documentElement.setAttribute("data-theme", saved);
@@ -13,100 +12,108 @@
   </script>
   <style>
     :root {
-      --bg: #f8fafc;
-      --surface: #ffffff;
-      --surface-2: #f1f5f9;
+      --page-bg: radial-gradient(circle at 12% 18%, #e0f2fe 0%, #eff6ff 45%, #f8fafc 100%);
+      --card-bg: rgba(255, 255, 255, 0.9);
+      --card-border: rgba(255, 255, 255, 0.95);
       --border: #e2e8f0;
       --text: #0f172a;
       --text-muted: #64748b;
-      --indigo: #4f46e5;
-      --indigo-hover: #4338ca;
-      --indigo-soft: #eef2ff;
+      --input-bg: #f1f5f9;
+      --blue: #2563eb;
+      --blue-light: #3b82f6;
+      --blue-soft: rgba(37, 99, 235, 0.12);
       --emerald: #10b981;
       --emerald-soft: #ecfdf5;
       --amber: #d97706;
       --amber-soft: #fffbeb;
       --rose: #e11d48;
       --rose-soft: #fff1f2;
-      --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
-      --radius: 14px;
+      --shadow: 0 18px 40px rgba(37, 99, 235, 0.08), 0 2px 8px rgba(15, 23, 42, 0.04);
+      --radius: 22px;
     }
 
     [data-theme="dark"] {
-      --bg: #0f172a;
-      --surface: #1e293b;
-      --surface-2: #334155;
-      --border: #334155;
+      --page-bg: radial-gradient(circle at 12% 18%, #172554 0%, #0f172a 55%, #020617 100%);
+      --card-bg: rgba(15, 23, 42, 0.88);
+      --card-border: rgba(59, 130, 246, 0.2);
+      --border: #1e293b;
       --text: #f8fafc;
       --text-muted: #94a3b8;
-      --indigo: #6366f1;
-      --indigo-hover: #4f46e5;
-      --indigo-soft: rgba(99, 102, 241, 0.16);
+      --input-bg: #1e293b;
+      --blue: #3b82f6;
+      --blue-light: #60a5fa;
+      --blue-soft: rgba(59, 130, 246, 0.2);
       --emerald: #34d399;
       --emerald-soft: rgba(16, 185, 129, 0.16);
       --amber: #fbbf24;
       --amber-soft: rgba(245, 158, 11, 0.16);
       --rose: #fb7185;
       --rose-soft: rgba(244, 63, 94, 0.16);
-      --shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+      --shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
 
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
-      background: var(--bg);
+      background: var(--page-bg);
       color: var(--text);
       min-height: 100vh;
       display: flex;
+      padding: 18px;
+      gap: 18px;
     }
 
-    /* Sidebar */
+    /* Sidebar (Floating Glass Panel) */
     .sidebar {
-      width: 260px;
-      background: var(--surface);
-      border-right: 1px solid var(--border);
+      width: 268px;
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 26px;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(14px);
       display: flex;
       flex-direction: column;
-      padding: 20px 16px;
-      position: fixed;
-      top: 0;
-      left: 0;
-      bottom: 0;
+      padding: 22px 18px;
+      height: calc(100vh - 36px);
+      position: sticky;
+      top: 18px;
       overflow-y: auto;
-      z-index: 20;
+      flex-shrink: 0;
     }
 
     .brand {
       display: flex;
       align-items: center;
       gap: 10px;
-      font-size: 1.2rem;
-      font-weight: 700;
-      color: var(--text);
-      margin-bottom: 24px;
       text-decoration: none;
+      color: var(--text);
+      font-size: 1.25rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 24px;
+      padding: 0 4px;
     }
 
     .brand-icon {
-      width: 34px;
-      height: 34px;
-      border-radius: 10px;
-      background: var(--indigo);
+      width: 36px;
+      height: 36px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
       color: #fff;
       display: grid;
       place-items: center;
-      font-weight: 800;
-      font-size: 1rem;
+      box-shadow: 0 6px 16px rgba(37, 99, 235, 0.35);
+      flex-shrink: 0;
     }
 
     .nav-label {
       font-size: 0.72rem;
       font-weight: 700;
       text-transform: uppercase;
-      letter-spacing: 0.06em;
+      letter-spacing: 0.08em;
       color: var(--text-muted);
-      padding: 0 10px;
+      padding: 0 12px;
       margin: 14px 0 6px;
     }
 
@@ -114,63 +121,72 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 9px 12px;
-      border-radius: 10px;
+      padding: 10px 14px;
+      border-radius: 999px;
       color: var(--text);
       text-decoration: none;
       font-size: 0.92rem;
-      font-weight: 500;
-      margin-bottom: 2px;
-      transition: background 0.15s ease;
+      font-weight: 600;
+      margin-bottom: 4px;
+      transition: background 0.15s ease, color 0.15s ease;
     }
 
-    .nav-link:hover { background: var(--surface-2); }
+    .nav-link:hover { background: var(--input-bg); }
     .nav-link.active {
-      background: var(--indigo-soft);
-      color: var(--indigo);
-      font-weight: 600;
+      background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+      color: #fff;
+      box-shadow: 0 6px 16px rgba(37, 99, 235, 0.28);
     }
 
     .badge-count {
-      font-size: 0.75rem;
-      padding: 2px 8px;
+      font-size: 0.74rem;
+      padding: 2px 9px;
       border-radius: 999px;
-      background: var(--surface-2);
+      background: var(--input-bg);
       color: var(--text-muted);
-      font-weight: 600;
+      font-weight: 700;
     }
 
     .nav-link.active .badge-count {
-      background: var(--indigo);
+      background: rgba(255, 255, 255, 0.24);
       color: #fff;
     }
 
     .new-list-form {
       display: flex;
       gap: 6px;
-      margin-top: 8px;
-      padding: 0 4px;
+      margin-top: 10px;
+      padding: 0 2px;
     }
 
     .new-list-form input {
       flex: 1;
       min-width: 0;
-      padding: 7px 10px;
-      border-radius: 8px;
+      padding: 9px 14px;
+      border-radius: 999px;
       border: 1px solid var(--border);
-      background: var(--bg);
+      background: var(--input-bg);
       color: var(--text);
       font-size: 0.85rem;
+      outline: none;
+    }
+    .new-list-form input:focus {
+      border-color: var(--blue);
+      box-shadow: 0 0 0 3px var(--blue-soft);
     }
 
     .new-list-form button {
-      padding: 7px 11px;
+      width: 36px;
+      height: 36px;
       border: none;
-      border-radius: 8px;
-      background: var(--indigo);
+      border-radius: 50%;
+      background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
       color: #fff;
+      font-size: 1.1rem;
       font-weight: 700;
       cursor: pointer;
+      flex-shrink: 0;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
     }
 
     .sidebar-footer {
@@ -183,73 +199,84 @@
       gap: 8px;
     }
 
-    .user-meta {
-      min-width: 0;
-    }
-
+    .user-meta { min-width: 0; }
     .user-email {
       font-size: 0.8rem;
       color: var(--text-muted);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      max-width: 145px;
+      max-width: 140px;
     }
 
     .logout-btn {
-      background: var(--surface-2);
+      background: var(--input-bg);
       color: var(--text);
-      border: none;
-      padding: 6px 10px;
-      border-radius: 8px;
-      font-size: 0.8rem;
+      border: 1px solid var(--border);
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
       cursor: pointer;
-      font-weight: 600;
+      font-weight: 700;
+      transition: border-color 0.2s ease;
     }
+    .logout-btn:hover { border-color: var(--blue); }
 
     /* Main Content */
     .main {
-      margin-left: 260px;
       flex: 1;
-      padding: 24px 32px;
-      max-width: 1180px;
-      width: 100%;
-    }
-
-    .topbar {
+      min-width: 0;
+      max-width: 1160px;
       display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 18px;
-      gap: 12px;
+      flex-direction: column;
+      gap: 18px;
     }
 
+    /* Hero Greeting Banner */
     .banner {
-      flex: 1;
-      background: linear-gradient(135deg, #4f46e5 0%, #6366f1 100%);
+      background: linear-gradient(135deg, #3b82f6 0%, #2563eb 55%, #1d4ed8 100%);
       color: #fff;
-      border-radius: var(--radius);
-      padding: 22px 26px;
-      box-shadow: var(--shadow);
+      border-radius: 26px;
+      padding: 26px 30px;
+      box-shadow: 0 16px 36px rgba(37, 99, 235, 0.28);
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 16px;
+      position: relative;
+      overflow: hidden;
     }
 
-    .banner h1 { font-size: 1.5rem; margin-bottom: 4px; }
-    .banner p { font-size: 0.92rem; opacity: 0.9; }
+    .banner::after {
+      content: "";
+      position: absolute;
+      width: 240px;
+      height: 240px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.1);
+      top: -90px;
+      right: -50px;
+      pointer-events: none;
+    }
+
+    .banner h1 { font-size: 1.7rem; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 4px; }
+    .banner p { font-size: 0.94rem; opacity: 0.92; }
 
     .theme-btn {
-      background: rgba(255, 255, 255, 0.18);
-      border: 1px solid rgba(255, 255, 255, 0.3);
+      position: relative;
+      z-index: 1;
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.2);
+      border: 1px solid rgba(255, 255, 255, 0.35);
       color: #fff;
-      padding: 8px 14px;
-      border-radius: 999px;
+      display: grid;
+      place-items: center;
       cursor: pointer;
-      font-size: 0.85rem;
-      font-weight: 600;
-      white-space: nowrap;
+      font-size: 1.05rem;
+      backdrop-filter: blur(8px);
+      flex-shrink: 0;
     }
 
     /* Stat Cards */
@@ -257,82 +284,77 @@
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 14px;
-      margin-bottom: 16px;
     }
 
     .stat-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
       border-radius: var(--radius);
-      padding: 16px 18px;
+      padding: 18px 20px;
       box-shadow: var(--shadow);
+      backdrop-filter: blur(12px);
       display: flex;
       align-items: center;
       gap: 14px;
     }
 
     .stat-icon {
-      width: 42px;
-      height: 42px;
-      border-radius: 12px;
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
       display: grid;
       place-items: center;
       font-size: 1.15rem;
-      font-weight: 700;
+      font-weight: 800;
       flex-shrink: 0;
     }
 
-    .stat-label { font-size: 0.8rem; color: var(--text-muted); }
-    .stat-value { font-size: 1.55rem; font-weight: 700; line-height: 1.2; }
+    .stat-label { font-size: 0.8rem; font-weight: 600; color: var(--text-muted); }
+    .stat-value { font-size: 1.65rem; font-weight: 800; line-height: 1.15; letter-spacing: -0.02em; }
 
     /* Analytics Row */
     .analytics-grid {
       display: grid;
       grid-template-columns: 1fr 1.2fr 1.2fr;
       gap: 14px;
-      margin-bottom: 20px;
     }
 
     .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
       border-radius: var(--radius);
-      padding: 18px 20px;
+      padding: 20px 22px;
       box-shadow: var(--shadow);
+      backdrop-filter: blur(12px);
     }
 
     .card-title {
-      font-size: 0.92rem;
+      font-size: 0.94rem;
       font-weight: 700;
-      margin-bottom: 12px;
+      margin-bottom: 14px;
       display: flex;
       align-items: center;
       justify-content: space-between;
     }
 
-    .progress-wrap {
-      display: flex;
-      align-items: center;
-      gap: 16px;
-    }
-
-    .ring-svg { transform: rotate(-90deg); width: 72px; height: 72px; flex-shrink: 0; }
-    .ring-bg { fill: none; stroke: var(--surface-2); stroke-width: 7; }
+    .progress-wrap { display: flex; align-items: center; gap: 16px; }
+    .ring-text-box { position: relative; width: 72px; height: 72px; flex-shrink: 0; }
+    .ring-svg { transform: rotate(-90deg); width: 72px; height: 72px; }
+    .ring-bg { fill: none; stroke: var(--input-bg); stroke-width: 7; }
     .ring-fg {
       fill: none;
-      stroke: var(--emerald);
+      stroke: var(--blue);
       stroke-width: 7;
       stroke-linecap: round;
       transition: stroke-dashoffset 0.4s ease;
     }
-    .ring-text-box { position: relative; width: 72px; height: 72px; }
     .ring-percent {
       position: absolute;
       inset: 0;
       display: grid;
       place-items: center;
       font-size: 0.92rem;
-      font-weight: 700;
+      font-weight: 800;
     }
 
     .bars-row {
@@ -340,33 +362,25 @@
       align-items: flex-end;
       justify-content: space-between;
       gap: 8px;
-      height: 76px;
+      height: 78px;
     }
 
-    .bar-col {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 4px;
-    }
-
-    .bar-count { font-size: 0.72rem; color: var(--text-muted); font-weight: 600; }
+    .bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+    .bar-count { font-size: 0.72rem; color: var(--text-muted); font-weight: 700; }
     .bar-pill {
       width: 100%;
-      max-width: 24px;
-      min-height: 6px;
-      border-radius: 6px;
-      background: var(--indigo);
-      opacity: 0.85;
+      max-width: 22px;
+      min-height: 8px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #3b82f6 0%, #1d4ed8 100%);
     }
-    .bar-day { font-size: 0.72rem; color: var(--text-muted); }
+    .bar-day { font-size: 0.72rem; color: var(--text-muted); font-weight: 600; }
 
     .deadline-item {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 6px 0;
+      padding: 8px 0;
       border-bottom: 1px solid var(--border);
       font-size: 0.86rem;
     }
@@ -379,37 +393,37 @@
       justify-content: space-between;
       flex-wrap: wrap;
       gap: 12px;
-      margin-bottom: 14px;
+      margin-bottom: 16px;
     }
 
     .tabs {
       display: inline-flex;
-      background: var(--surface-2);
+      background: var(--input-bg);
       padding: 4px;
-      border-radius: 10px;
+      border-radius: 999px;
       gap: 4px;
     }
 
     .tab-link {
-      padding: 6px 14px;
-      border-radius: 8px;
-      font-size: 0.85rem;
-      font-weight: 600;
+      padding: 6px 16px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      font-weight: 700;
       color: var(--text-muted);
       text-decoration: none;
     }
     .tab-link.active {
-      background: var(--surface);
-      color: var(--indigo);
-      box-shadow: var(--shadow);
+      background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+      color: #fff;
+      box-shadow: 0 4px 10px rgba(37, 99, 235, 0.25);
     }
 
     .add-task-form {
       display: grid;
-      grid-template-columns: 1fr 120px 145px auto;
+      grid-template-columns: 1fr 125px 150px auto;
       gap: 10px;
-      margin-bottom: 14px;
-      padding-bottom: 14px;
+      margin-bottom: 16px;
+      padding-bottom: 16px;
       border-bottom: 1px solid var(--border);
     }
 
@@ -418,49 +432,56 @@
     .edit-form input,
     .edit-form select,
     .edit-form textarea {
-      padding: 10px 12px;
-      border-radius: 10px;
+      padding: 11px 16px;
+      border-radius: 999px;
       border: 1px solid var(--border);
-      background: var(--bg);
+      background: var(--input-bg);
       color: var(--text);
       font-size: 0.9rem;
+      outline: none;
+    }
+
+    .edit-form textarea { border-radius: 14px; }
+
+    .add-task-form input:focus,
+    .add-task-form select:focus,
+    .edit-form input:focus,
+    .edit-form textarea:focus {
+      border-color: var(--blue);
+      box-shadow: 0 0 0 3px var(--blue-soft);
     }
 
     .notes-input { grid-column: 1 / -1; }
 
     .btn-primary {
-      background: var(--indigo);
+      background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
       color: #fff;
       border: none;
-      padding: 10px 16px;
-      border-radius: 10px;
-      font-weight: 600;
+      padding: 11px 20px;
+      border-radius: 999px;
+      font-weight: 700;
       cursor: pointer;
       white-space: nowrap;
+      box-shadow: 0 8px 18px rgba(37, 99, 235, 0.28);
+      transition: transform 0.12s ease;
     }
-    .btn-primary:hover { background: var(--indigo-hover); }
+    .btn-primary:hover { transform: translateY(-1px); }
 
     .task-row {
       display: flex;
       align-items: flex-start;
       justify-content: space-between;
       gap: 12px;
-      padding: 12px 6px;
+      padding: 13px 6px;
       border-bottom: 1px solid var(--border);
     }
     .task-row:last-child { border-bottom: none; }
 
-    .task-left {
-      display: flex;
-      align-items: flex-start;
-      gap: 12px;
-      flex: 1;
-      min-width: 0;
-    }
+    .task-left { display: flex; align-items: flex-start; gap: 12px; flex: 1; min-width: 0; }
 
     .check-btn {
-      width: 22px;
-      height: 22px;
+      width: 24px;
+      height: 24px;
       border-radius: 50%;
       border: 2px solid var(--text-muted);
       background: transparent;
@@ -468,26 +489,22 @@
       display: grid;
       place-items: center;
       color: #fff;
-      font-size: 0.75rem;
+      font-size: 0.78rem;
       font-weight: 800;
-      margin-top: 2px;
+      margin-top: 1px;
       flex-shrink: 0;
     }
     .check-btn.done {
-      background: var(--emerald);
-      border-color: var(--emerald);
+      background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+      border-color: transparent;
+      box-shadow: 0 4px 10px rgba(37, 99, 235, 0.3);
     }
 
-    .task-title { font-size: 0.95rem; font-weight: 500; word-break: break-word; }
+    .task-title { font-size: 0.96rem; font-weight: 600; word-break: break-word; }
     .task-title.done { text-decoration: line-through; color: var(--text-muted); }
 
-    .task-notes {
-      margin-top: 6px;
-      font-size: 0.83rem;
-      color: var(--text-muted);
-      cursor: pointer;
-    }
-    .task-notes summary { color: var(--indigo); font-weight: 600; }
+    .task-notes { margin-top: 6px; font-size: 0.83rem; color: var(--text-muted); }
+    .task-notes summary { color: var(--blue); font-weight: 700; cursor: pointer; }
     .task-notes p { margin-top: 4px; white-space: pre-wrap; }
 
     .task-meta {
@@ -500,57 +517,57 @@
 
     .pill {
       font-size: 0.74rem;
-      font-weight: 600;
-      padding: 3px 9px;
+      font-weight: 700;
+      padding: 4px 10px;
       border-radius: 999px;
       white-space: nowrap;
     }
-    .pill-list { background: var(--indigo-soft); color: var(--indigo); }
+    .pill-list { background: var(--blue-soft); color: var(--blue); }
     .pill-low { background: var(--emerald-soft); color: var(--emerald); }
     .pill-medium { background: var(--amber-soft); color: var(--amber); }
     .pill-high { background: var(--rose-soft); color: var(--rose); }
-    .pill-date { background: var(--surface-2); color: var(--text-muted); }
+    .pill-date { background: var(--input-bg); color: var(--text-muted); }
 
     .icon-action {
-      background: none;
+      background: var(--input-bg);
       border: 1px solid var(--border);
       color: var(--text-muted);
-      padding: 4px 8px;
-      border-radius: 7px;
+      padding: 5px 11px;
+      border-radius: 999px;
       font-size: 0.76rem;
+      font-weight: 600;
       cursor: pointer;
     }
-    .icon-action:hover { color: var(--text); border-color: var(--text-muted); }
+    .icon-action:hover { color: var(--text); border-color: var(--blue); }
     .icon-action.delete:hover { color: var(--rose); border-color: var(--rose); }
 
     .edit-form {
       display: grid;
-      grid-template-columns: 1fr 110px 140px auto auto;
+      grid-template-columns: 1fr 115px 145px auto auto;
       gap: 8px;
       margin-top: 10px;
-      padding: 10px;
-      background: var(--surface-2);
-      border-radius: 10px;
+      padding: 12px;
+      background: var(--input-bg);
+      border-radius: 16px;
     }
 
     .empty-state {
       text-align: center;
-      padding: 32px 12px;
+      padding: 34px 12px;
       color: var(--text-muted);
       font-size: 0.92rem;
     }
 
     /* Responsive */
-    @media (max-width: 960px) {
+    @media (max-width: 980px) {
       .stats-grid { grid-template-columns: repeat(2, 1fr); }
       .analytics-grid { grid-template-columns: 1fr; }
       .add-task-form { grid-template-columns: 1fr 1fr; }
       .add-task-form input[name="text"] { grid-column: 1 / -1; }
     }
-    @media (max-width: 760px) {
-      .sidebar { position: static; width: 100%; border-right: none; border-bottom: 1px solid var(--border); }
-      body { flex-direction: column; }
-      .main { margin-left: 0; padding: 16px; }
+    @media (max-width: 780px) {
+      body { flex-direction: column; padding: 12px; }
+      .sidebar { position: static; width: 100%; height: auto; }
     }
   </style>
 </head>
@@ -559,8 +576,12 @@
   <!-- SIDEBAR -->
   <aside class="sidebar">
     <a href="/" class="brand">
-      <div class="brand-icon">D</div>
-      <span>Devaro To-Do</span>
+      <div class="brand-icon">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="20 6 9 17 4 12"></polyline>
+        </svg>
+      </div>
+      <span>Devaro</span>
     </a>
 
     <div class="nav-label">Workspace</div>
@@ -598,7 +619,7 @@
 
     <div class="sidebar-footer">
       <div class="user-meta">
-        <div style="font-size:0.85rem; font-weight:700;">Account</div>
+        <div style="font-size:0.84rem; font-weight:700;">Account</div>
         <div class="user-email" title="{{ user.email }}">{{ user.email }}</div>
       </div>
       <form action="/logout" method="post">
@@ -609,20 +630,20 @@
 
   <!-- MAIN WORKSPACE -->
   <main class="main">
-    <div class="topbar">
-      <div class="banner">
-        <div>
-          <h1 id="greeting">Welcome back!</h1>
-          <p>{% if stats.overdue > 0 %}You have {{ stats.overdue }} overdue task(s) needing attention.{% else %}You're on track. Keep moving forward!{% endif %}</p>
-        </div>
-        <button type="button" class="theme-btn" id="themeToggle">Dark Mode</button>
+    <header class="banner">
+      <div style="position:relative; z-index:1;">
+        <h1 id="greeting">Welcome back!</h1>
+        <p>{% if stats.overdue > 0 %}You have {{ stats.overdue }} overdue task(s) needing attention.{% else %}Small steps. Big progress. You're on track today.{% endif %}</p>
       </div>
-    </div>
+      <button type="button" class="theme-btn" id="themeToggle" title="Toggle dark/light mode" aria-label="Toggle dark or light mode">
+        <span id="themeIcon">🌙</span>
+      </button>
+    </header>
 
     <!-- 4 STAT CARDS -->
     <section class="stats-grid">
       <div class="stat-card">
-        <div class="stat-icon" style="background:var(--indigo-soft); color:var(--indigo);">▤</div>
+        <div class="stat-icon" style="background:var(--blue-soft); color:var(--blue);">▤</div>
         <div>
           <div class="stat-label">Total tasks</div>
           <div class="stat-value">{{ stats.total }}</div>
@@ -653,7 +674,6 @@
 
     <!-- ANALYTICS ROW -->
     <section class="analytics-grid">
-      <!-- Progress Ring -->
       <div class="card">
         <div class="card-title">Today's progress</div>
         <div class="progress-wrap">
@@ -672,11 +692,10 @@
         </div>
       </div>
 
-      <!-- Last 7 Days -->
       <div class="card">
         <div class="card-title">
           <span>Last 7 days</span>
-          <span style="font-size:0.8rem; color:var(--text-muted); font-weight:500;">{{ stats.last_7_total }} done</span>
+          <span style="font-size:0.8rem; color:var(--text-muted); font-weight:600;">{{ stats.last_7_total }} done</span>
         </div>
         <div class="bars-row">
           {% for day in stats.last_7_days %}
@@ -684,19 +703,18 @@
             {% if bar_h > 48 %}{% set bar_h = 48 %}{% endif %}
             <div class="bar-col">
               <span class="bar-count">{{ day.count }}</span>
-              <div class="bar-pill" style="height: {{ bar_h }}px; opacity: {% if day.count > 0 %}1{% else %}0.22{% endif %};"></div>
+              <div class="bar-pill" style="height: {{ bar_h }}px; opacity: {% if day.count > 0 %}1{% else %}0.2{% endif %};"></div>
               <span class="bar-day">{{ day.label }}</span>
             </div>
           {% endfor %}
         </div>
       </div>
 
-      <!-- Next Deadlines -->
       <div class="card">
         <div class="card-title">Next deadlines</div>
         {% for d in stats.next_deadlines %}
           <div class="deadline-item">
-            <span style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:160px;">{{ d.text }}</span>
+            <span style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:160px; font-weight:600;">{{ d.text }}</span>
             <span style="font-size:0.78rem; color:var(--text-muted);">{{ d.due_date.strftime("%b %d, %Y") }}</span>
           </div>
         {% else %}
@@ -708,7 +726,7 @@
     <!-- TASKS CARD -->
     <section class="card">
       <div class="tasks-header">
-        <h2 style="font-size:1.2rem;">{{ view_title }}</h2>
+        <h2 style="font-size:1.25rem; font-weight:800; letter-spacing:-0.02em;">{{ view_title }}</h2>
         <div class="tabs">
           {% set base_q = "list_id=" ~ active_list.id if active_list else "view=" ~ current_view %}
           <a href="/?{{ base_q }}&status=all" class="tab-link {% if current_status == 'all' %}active{% endif %}">All</a>
@@ -717,7 +735,6 @@
         </div>
       </div>
 
-      <!-- Add Task Form -->
       {% if active_list %}
         {% set target_list_id = active_list.id %}
       {% elif list_summaries %}
@@ -744,7 +761,6 @@
         </div>
       {% endif %}
 
-      <!-- Task List -->
       {% for item in active_items %}
         <div class="task-row">
           <div class="task-left">
@@ -769,7 +785,7 @@
                   <option value="high" {% if item.priority == 'high' %}selected{% endif %}>High</option>
                 </select>
                 <input type="date" name="due_date" value="{{ item.due_date.isoformat() if item.due_date else '' }}" />
-                <button type="submit" class="btn-primary" style="padding:6px 12px; font-size:0.8rem;">Save</button>
+                <button type="submit" class="btn-primary" style="padding:7px 14px; font-size:0.8rem;">Save</button>
                 <button type="button" class="icon-action" onclick="toggleEdit({{ item.id }})">Cancel</button>
                 <textarea name="notes" placeholder="Notes..." rows="2" style="grid-column:1 / -1;">{{ item.notes or '' }}</textarea>
               </form>
@@ -795,40 +811,40 @@
   </main>
 
   <script>
-  // Dynamic time-based greeting using the logged-in user's name
-(function () {
-  const hour = new Date().getHours();
-  let greet = "Good evening";
-  if (hour >= 0 && hour < 12) {
-    greet = "Good morning";     // 12:00 AM – 11:59 AM
-  } else if (hour >= 12 && hour < 17) {
-    greet = "Good afternoon";   // 12:00 PM – 4:59 PM
-  }                             // 5:00 PM – 11:59 PM = Good evening
+    // Dynamic time-based greeting using the logged-in user's name
+    (function () {
+      const hour = new Date().getHours();
+      let greet = "Good evening";
+      if (hour >= 0 && hour < 12) {
+        greet = "Good morning";
+      } else if (hour >= 12 && hour < 17) {
+        greet = "Good afternoon";
+      }
 
-  // Pull a clean display name from the logged-in user's email
-  const rawEmail = "{{ user.email }}";
-  const localPart = rawEmail.split("@")[0];
-  const firstToken = localPart.split(/[._-]/)[0];
-  const cleanName = firstToken.replace(/\d+$/, "");
-  const displayName = cleanName
-    ? cleanName.charAt(0).toUpperCase() + cleanName.slice(1)
-    : "there";
+      const rawEmail = "{{ user.email }}";
+      const localPart = rawEmail.split("@")[0];
+      const firstToken = localPart.split(/[._-]/)[0];
+      const cleanName = firstToken.replace(/\d+$/, "");
+      const displayName = cleanName
+        ? cleanName.charAt(0).toUpperCase() + cleanName.slice(1)
+        : "there";
 
-  document.getElementById("greeting").textContent = `${greet}, ${displayName}!`;
-})();
+      document.getElementById("greeting").textContent = `${greet}, ${displayName}!`;
+    })();
 
     // Dark / Light mode toggle
     const themeBtn = document.getElementById("themeToggle");
-    function syncThemeLabel() {
-      const current = document.documentElement.getAttribute("data-theme");
-      themeBtn.textContent = current === "dark" ? "Light Mode" : "Dark Mode";
+    const themeIcon = document.getElementById("themeIcon");
+    function syncIcon() {
+      const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+      themeIcon.textContent = isDark ? "☀️" : "🌙";
     }
-    syncThemeLabel();
+    syncIcon();
     themeBtn.addEventListener("click", () => {
       const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
       document.documentElement.setAttribute("data-theme", next);
       localStorage.setItem("devaro-theme", next);
-      syncThemeLabel();
+      syncIcon();
     });
 
     // Inline edit drawer toggle
